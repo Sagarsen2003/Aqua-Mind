@@ -1,0 +1,2 @@
+# Aqua-Mind
+Aqua Mind is a comprehensive Android application designed to help users track their daily water intake and achieve their hydration goals. The app offers features for logging water, setting personalized intake goals, receiving customizable reminders, and reviewing past consumption data through a weekly report. Developed with a focus on a user-friendly interface and efficient performance, Aqua Mind provides a simple yet effective tool for anyone looking to improve their hydration and overall well-being.
