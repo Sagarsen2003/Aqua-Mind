@@ -16,6 +16,7 @@ import android.text.format.DateFormat;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -193,8 +194,9 @@ public final class MainActivity extends Ui {
     private void home() {
         DatabaseHelper.Day day = db.day(today,profile.goal());
         LinearLayout header = add(content,box(true),0);
-        icon(header,BRAND,BLUE,34);
-        space(header,5);
+        ImageView logo = put(header,new ImageView(this),36,36,0,0);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        space(header,10);
         put(header,text("Aquamind",24,NAVY,true),0,WRAP,1,0);
         LinearLayout bell = put(header,iconButton(BELL,"Reminder settings",() -> navigate(3)),48,48,0,0);
         bell.setBackground(shape(PAPER,24));

@@ -1,6 +1,12 @@
+<p align="center"><img src="docs/Aquamind.png" alt="Aquamind logo" width="104"></p>
+
 # Aquamind
 
 Aquamind is a native Android water tracker. Log a drink, see how much remains toward your daily goal, and review past weeks. The tracker works offline without an account.
+
+**[Download Aquamind 2.0.1 for Android](https://github.com/Sagarsen2003/Aqua-Mind/raw/refs/heads/main/apk/Aquamind-2.0.1.apk)** · Android 7.0 or later · [SHA-256 checksum](apk/Aquamind-2.0.1.apk.sha256)
+
+Open the APK on your phone and choose **Install** or **Update**. The APK has debugging disabled and uses the same local Android development signing key as the earlier 2.0 debug APK. If Android reports a signing conflict, keep the existing installation to preserve its data.
 
 <p align="center">
   <img src="docs/Today.png" width="23%" alt="Today with illustrated drink sizes">

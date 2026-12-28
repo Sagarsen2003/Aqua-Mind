@@ -182,6 +182,11 @@ public class TrackerTest {
 
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void renderPreviews() throws IOException {
+        android.widget.ImageView launcher = new android.widget.ImageView(app);
+        launcher.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
+        launcher.setImageDrawable(app.getApplicationInfo().loadIcon(app.getPackageManager()));
+        assertTrue(launcher.getDrawable() instanceof android.graphics.drawable.AdaptiveIconDrawable);
+        capture(launcher,"Aquamind",512,512);
         try (DatabaseHelper db = new DatabaseHelper(app)) {
             LocalDate today = LocalDate.now();
             int[] totals = {2000,1250,1700,2150,950,2000,1500};

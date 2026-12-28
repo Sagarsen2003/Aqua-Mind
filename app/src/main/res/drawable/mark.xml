@@ -1,5 +1,13 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:pathData="M54,24 C50,31 31,48 31,60 A23,23 0,0 0,77 60 C77,48 58,31 54,24Z"/>
-    <path android:fillColor="#47DEEB" android:pathData="M37,59 C50,49 56,69 71,57 C73,81 37,84 37,59Z"/>
-    <path android:fillColor="#178AEA" android:pathData="M38,65 Q46,71 59,64 Q66,61 70,64 C65,82 43,80 38,65Z"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp" android:height="72dp"
+    android:viewportWidth="72" android:viewportHeight="72">
+    <!-- Sunrise over two waves inside a water drop. -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M34.2,7.8 Q36,5.4 37.8,7.8 C44,16 59,29.8 59,42 A23,23 0,1 1,13 42 C13,29.8 28,16 34.2,7.8Z"/>
+    <path android:fillColor="#FFAD47"
+        android:pathData="M37,33 A6.8,6.8 0,1 0,50.6 33 A6.8,6.8 0,1 0,37 33Z"/>
+    <path android:fillColor="#17CBE6"
+        android:pathData="M17.5,40 C31,28 39,49 54.5,40 C55.5,50 47,60.5 36,60.5 C25,60.5 16.5,51.5 17.5,40Z"/>
+    <path android:fillColor="#1462DB"
+        android:pathData="M18.4,47 C29,54 41,43 54.3,44.6 C53.3,53.8 45,60.5 36,60.5 C27.9,60.5 20.5,55 18.4,47Z"/>
 </vector>

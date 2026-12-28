@@ -16,7 +16,7 @@ import java.util.Map;
 /** Resolution-independent illustrations and line icons used across the four screens. */
 final class Artwork extends View {
     enum Symbol {
-        BRAND, SEA, SMALL, GLASS, MUG, BOTTLE, DROP, CHART, BOOK, GEAR, BELL, CLOCK,
+        SEA, SMALL, GLASS, MUG, BOTTLE, DROP, CHART, BOOK, GEAR, BELL, CLOCK,
         PLUS, BACK, NEXT, CHECK, TARGET, EDIT, SUN, MOON, HEART, LEAF, WAVE, CALENDAR
     }
 
@@ -28,7 +28,7 @@ final class Artwork extends View {
     private Canvas surface;
 
     public Artwork(Context context) {
-        this(context, Symbol.BRAND, 0xff105fd9);
+        this(context, Symbol.DROP, 0xff105fd9);
     }
 
     Artwork(Context context, Symbol symbol, int color) {
@@ -170,12 +170,6 @@ final class Artwork extends View {
 
     private void icon() {
         String drop = "M12 2C9 6 4 11 4 15A8 8 0 0 0 20 15C20 11 15 6 12 2Z";
-        if (symbol == Symbol.BRAND) {
-            gradient(2,22,0xff09c4ed,0xff1255e7);
-            path(drop);
-            fill(0xffffffff,"M6 14C11 11 13 18 18 14Q16 19 11 17Q7 16 6 14Z");
-            return;
-        }
         String data = switch (symbol) {
             case DROP -> drop + " M8 15Q8 18 11 19";
             case CHART -> "M4 20V12Q4 11 5 11H7V20Z M11 20V4H14V20Z M18 20V8H21V20Z";
