@@ -1,45 +1,144 @@
-<p align="center"><img src="docs/Aquamind.png" alt="Aquamind logo" width="104"></p>
+<div align="center">
 
-# Aquamind
+<img src="./docs/Aquamind.png" alt="Aquamind logo" width="88" />
 
-Aquamind is a native Android water tracker. Log a drink, see how much remains toward your daily goal, and review past weeks. The tracker works offline without an account.
+# AQUAMIND
 
-**[Download Aquamind 2.0.1 for Android](https://github.com/Sagarsen2003/Aqua-Mind/raw/refs/heads/main/apk/Aquamind-2.0.1.apk)** · Android 7.0 or later · [SHA-256 checksum](apk/Aquamind-2.0.1.apk.sha256)
+**Log water in one tap, set reminders and see your week at a glance.**
 
-Open the APK on your phone and choose **Install** or **Update**. The APK has debugging disabled and uses the same local Android development signing key as the earlier 2.0 debug APK. If Android reports a signing conflict, keep the existing installation to preserve its data.
+Aquamind is a native Android water tracker. Choose a glass size, set a daily goal and keep your drink history on your phone. Tracking works offline without an account.
 
-<p align="center">
-  <img src="docs/Today.png" width="23%" alt="Today with illustrated drink sizes">
-  <img src="docs/History.png" width="23%" alt="Weekly progress and drink history">
-  <img src="docs/Guide.png" width="23%" alt="Hydration guide">
-  <img src="docs/Settings.png" width="23%" alt="Goals, reminder times and profile">
-</p>
+### [Download Aquamind 2.0.1 for Android](https://github.com/Sagarsen2003/Aqua-Mind/raw/refs/heads/main/apk/Aquamind-2.0.1.apk)
 
-These previews use sample entries. A fresh install starts with an empty log.
+[![Download APK](https://img.shields.io/badge/Download_APK-2.0.1-105FDC?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Sagarsen2003/Aqua-Mind/raw/refs/heads/main/apk/Aquamind-2.0.1.apk)
+[![Android 7.0 and later](https://img.shields.io/badge/Android-7.0%2B-060B14?style=for-the-badge&logo=android&logoColor=3DDC84)](./app/build.gradle.kts)
+[![Java 17](https://img.shields.io/badge/Java-17-060B14?style=for-the-badge&logo=openjdk&logoColor=FFAD47)](./app/build.gradle.kts)
+[![SQLite](https://img.shields.io/badge/SQLite-Local-060B14?style=for-the-badge&logo=sqlite&logoColor=38BDF8)](./app/src/main/java/com/example/aquamind/DatabaseHelper.java)
+[![Gradle 8.13](https://img.shields.io/badge/Gradle-8.13-060B14?style=for-the-badge&logo=gradle&logoColor=17CBE6)](./gradle/wrapper/gradle-wrapper.properties)
 
-## Using the app
+Developed by **[Sagar Sengupta](https://github.com/Sagarsen2003)**
 
-- **Today** — Tap an illustrated serving or enter a custom amount in millilitres. Tap a log entry to edit or delete it. The tracker keeps the full amount if you go over your goal.
-- **History** — Browse Monday through Sunday with the week arrows. Pick a day to see amounts and times. A check marks each completed goal. The bars show progress toward each day’s own goal.
-- **Guide** — Read practical hydration tips offline or open the [CDC](https://www.cdc.gov/healthy-weight-growth/water-healthy-drinks/index.html) and [NHS](https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/) resources in your browser.
-- **Settings** — Change your goal and quick-add glass, set height and weight, and optionally apply the original app’s rough estimate. The estimate is a tracking aid. Individual needs vary, and any clinician-prescribed fluid limits take priority.
+</div>
 
-Reminders are opt-in. Allow notifications and choose a start time, stop time and interval. The schedule uses local time, excludes the stop time and pauses after the daily goal is met. Android can delay alarms to save power. Rebooting or changing the clock restores the schedule.
+---
 
-## Build and test
+## Log your first drink
 
-Use JDK 17, Android SDK platform 36 and Build Tools 35.0.0. Open this directory in Android Studio or configure `ANDROID_HOME` and run the wrapper. The first build needs network access for dependencies.
+[Download the APK](https://github.com/Sagarsen2003/Aqua-Mind/raw/refs/heads/main/apk/Aquamind-2.0.1.apk) on a phone running Android 7.0 or later. Open the file and choose **Install** or **Update**. You can check the download against the [SHA-256 checksum](./apk/Aquamind-2.0.1.apk.sha256).
+
+Open **Today** and tap **250 ml** under **Quick add**. With the default 2,000 ml goal, the app now shows 1,750 ml left. If you tapped the wrong size, open the entry in **Today’s log** to change or delete it.
+
+<table>
+  <tr>
+    <th width="50%">Today</th>
+    <th width="50%">History</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="./docs/Today.png" width="280" alt="Today showing 1,250 ml logged, 750 ml left and four quick-add sizes" /></td>
+    <td align="center"><img src="./docs/History.png" width="280" alt="Weekly chart with three goals met and Monday’s four drinks" /></td>
+  </tr>
+  <tr>
+    <td>Tap a glass or bottle to log it. Choose <strong>Add custom amount</strong> for a different serving.</td>
+    <td>Use the arrows to browse weeks. Tap a day to see its drinks and times. A check marks each completed goal.</td>
+  </tr>
+</table>
+
+The screenshots use sample entries. A fresh install starts with an empty log.
+
+## Make it your own
+
+| What you want to do | Where to go | How it works |
+| --- | --- | --- |
+| Log your usual glass | **Settings → My glass** | Replace the 250 ml shortcut with your own serving size. The other default sizes are 150, 350 and 500 ml. |
+| Change your target | **Today → pencil icon** | Edit the daily goal. Earlier logged days keep their own targets. |
+| Record another drink after reaching your goal | **Today → Quick add** | The progress bar stops at 100%. The log keeps the full amount. |
+| Correct an older entry | **History → day → drink** | Edit the amount or confirm deletion. The daily and weekly totals update together. |
+| Set a reminder schedule | **Settings → Reminders** | Turn on water reminders, allow notifications and choose a start time, stop time and interval. |
+| Review a goal estimate | **Settings → Personal estimate** | Enter height and weight. The estimate only changes your target if you choose to apply it. |
+
+<table>
+  <tr>
+    <th width="50%">Guide</th>
+    <th width="50%">Settings</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="./docs/Guide.png" width="280" alt="Hydration guide with offline reading cards" /></td>
+    <td align="center"><img src="./docs/Settings.png" width="280" alt="Daily goal, glass size, reminder schedule and profile settings" /></td>
+  </tr>
+  <tr>
+    <td>Read offline tips or open the <a href="https://www.cdc.gov/healthy-weight-growth/water-healthy-drinks/index.html">CDC</a> and <a href="https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/">NHS</a> resources in your browser.</td>
+    <td>Adjust your goal and reminder times independently. The personal estimate is a rough tracking aid. Follow any fluid limits set by your clinician.</td>
+  </tr>
+</table>
+
+### How reminders work
+
+Reminders start turned off. Once enabled, they follow your phone’s local time. Choose an interval of **30, 60, 90, 120, 180 or 240 minutes** within a single day.
+
+For example, an 8 AM start, 10 PM stop and 60-minute interval schedules the last reminder for 9 PM. Reminders pause once you reach your goal. Android may delay delivery to save battery. Aquamind restores the schedule after a restart or a clock change.
+
+---
+
+## Data and updates
+
+**Storage.** Aquamind saves drinks in SQLite and settings in Android shared preferences. The app requests no internet permission. Android system backup may include app data, depending on device settings.
+
+**Installation.** The 2.0.1 APK has debugging disabled and uses the same local Android development signing key as the earlier 2.0 debug APK. If Android reports a signing conflict, keep the existing installation. Uninstalling can erase local history.
+
+**Version 1 upgrades.** Aquamind keeps the application ID `com.example.aquamind`, the existing preferences and the `water_database` database. Each drink now has its own ID, so taps within the same second stay separate. If an old daily total exceeds the sum of the saved entries, the difference appears as **Imported total** without a made-up time.
+
+## Project guide
+
+| File | Purpose |
+| --- | --- |
+| [MainActivity.java](./app/src/main/java/com/example/aquamind/MainActivity.java) | Navigation, daily logging, weekly charts, guide and settings |
+| [Ui.java](./app/src/main/java/com/example/aquamind/Ui.java) and [Artwork.java](./app/src/main/java/com/example/aquamind/Artwork.java) | Reusable controls, dialogs, icons and illustrations |
+| [DatabaseHelper.java](./app/src/main/java/com/example/aquamind/DatabaseHelper.java) | SQLite tables, upgrades, drink corrections and daily totals |
+| [Profile.java](./app/src/main/java/com/example/aquamind/Profile.java) | Preferences, serving sizes, reminder intervals and goal estimate |
+| [Notify.java](./app/src/main/java/com/example/aquamind/Notify.java) and [AndroidManifest.xml](./app/src/main/AndroidManifest.xml) | Alarm scheduling, notifications, permissions and restart handling |
+| [TrackerTest.java](./app/src/test/java/com/example/aquamind/TrackerTest.java) | Robolectric tests for logging, migration, reminders, navigation and screen previews |
+
+## Getting started
+
+### Prerequisites
+
+- JDK 17
+- Android SDK Platform 36 and Build Tools 35.0.0
+- Android Studio or a command line with `ANDROID_HOME` set to the SDK directory
+
+The repository includes the Gradle wrapper. The first build needs internet access to download dependencies.
+
+### Build on Windows
 
 ```powershell
-.\gradlew.bat assembleDebug testDebugUnitTest lintDebug
+git clone https://github.com/Sagarsen2003/Aqua-Mind.git
+Set-Location Aqua-Mind
+.\gradlew.bat assembleDebug
 ```
 
-On macOS or Linux use `./gradlew` with the same tasks. The APK is at `app/build/outputs/apk/debug/app-debug.apk`. The minimum supported version is Android 7.0 (API 24). Robolectric tests run on the JVM and write sample-data previews to `app/build/previews/`.
+<details>
+<summary><strong>Build on macOS or Linux</strong></summary>
 
-## Upgrading from version 1
+```bash
+git clone https://github.com/Sagarsen2003/Aqua-Mind.git
+cd Aqua-Mind
+./gradlew assembleDebug
+```
 
-Version 2 retains the application ID `com.example.aquamind`, the preference file, and the SQLite database `water_database`. Android requires the original signing key for an in-place upgrade. A debug APK signed with another key cannot update that installation. Uninstalling can erase local history.
+</details>
 
-Schema version 2 gives each drink its own ID, including drinks logged within the same second. If a version 1 daily total is higher than the sum of its saved entries, the difference appears as an imported entry without a timestamp. History is grouped by the local date on which each drink was logged.
+The debug APK appears at `app/build/outputs/apk/debug/app-debug.apk`. A local build uses your own debug key, so it may not install over the downloadable APK.
 
-Aquamind uses SQLite and shared preferences on the device. The app requests no internet permission. Android system backup can include app data depending on device settings.
+### Tests and lint
+
+```powershell
+.\gradlew.bat testDebugUnitTest lintDebug
+```
+
+Use `./gradlew` on macOS or Linux. The Robolectric tests run on the JVM and write sample previews to `app/build/previews/`.
+
+---
+
+## Author
+
+**[Sagar Sengupta](https://github.com/Sagarsen2003)** · [GitHub repository](https://github.com/Sagarsen2003/Aqua-Mind) · [Download APK](https://github.com/Sagarsen2003/Aqua-Mind/raw/refs/heads/main/apk/Aquamind-2.0.1.apk)
