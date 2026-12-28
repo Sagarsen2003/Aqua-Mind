@@ -19,7 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Aqua Mind"
+rootProject.name = "Aquamind"
 include(":app")
-include(":restserviceapplication")
-include(":webservicecode")

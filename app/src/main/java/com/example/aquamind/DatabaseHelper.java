@@ -1,4 +1,3 @@
-
 package com.example.aquamind;
 
 import android.content.ContentValues;
@@ -7,223 +6,120 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
-import androidx.annotation.Nullable;
-
-import java.sql.Date;
-import java.sql.Time;
-import java.text.SimpleDateFormat;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Calendar;
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
+import java.util.List;
 
-public class DatabaseHelper extends SQLiteOpenHelper {
+final class DatabaseHelper extends SQLiteOpenHelper {
+    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm:ss", java.util.Locale.ROOT);
 
-    private static final String DATABASE_NAME = "water_database";
-    private static final int DATABASE_VERSION = 1;
-    private static final String TABLE_GOAL_PROGRESS = "goal_progress";
-    private static final String TABLE_DAILY_INPUT = "daily_input";
-
-    // Date format for storing only date part (YYYY-MM-DD)
-    private static final SimpleDateFormat DATE_FORMAT = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
-    // Time format for storing only time part (HH:mm:ss)
-    private static final SimpleDateFormat TIME_FORMAT = new SimpleDateFormat("HH:mm:ss", Locale.getDefault());
-
-
-    public DatabaseHelper(@Nullable Context context) {
-        super(context, DATABASE_NAME, null, DATABASE_VERSION);
+    record Drink(long id, String time, int amount) {}
+    record Day(LocalDate date, int goal, int total, List<Drink> drinks) {
+        boolean complete() { return total >= goal; }
+        int percent() { return complete() ? 100 : Math.min(99,Math.round(100f * total / goal)); }
     }
 
-    @Override
-    public void onCreate(SQLiteDatabase db) {
-        // Changed column type from DATE to TEXT for explicit string formatting
-        db.execSQL("CREATE TABLE " + TABLE_GOAL_PROGRESS + "(" + " date TEXT PRIMARY KEY," + " goal REAL," + " progress REAL)");
-        // Changed column type from DATE/TIME to TEXT for explicit string formatting
-        db.execSQL("CREATE TABLE " + TABLE_DAILY_INPUT + "(" + " date TEXT," + " time TEXT," + " amount REAL," + " PRIMARY KEY(date, time)," + " FOREIGN KEY(date) REFERENCES " + TABLE_GOAL_PROGRESS + "(date))");
+    DatabaseHelper(Context context) {
+        super(context, "water_database", null, 2);
     }
 
-    @Override
-    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_GOAL_PROGRESS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_DAILY_INPUT);
+    @Override public void onCreate(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE goals(date TEXT PRIMARY KEY, goal INTEGER NOT NULL)");
+        db.execSQL("CREATE TABLE drinks(id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, " +
+                "time TEXT NOT NULL, amount INTEGER NOT NULL CHECK(amount > 0))");
+        db.execSQL("CREATE INDEX by_day ON drinks(date, time)");
+    }
+
+    @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         onCreate(db);
+        db.execSQL("INSERT INTO goals SELECT date, round(goal) FROM goal_progress WHERE goal >= 1");
+        db.execSQL("INSERT INTO drinks(date,time,amount) SELECT date,time,round(amount) FROM daily_input " +
+                "WHERE amount >= 1 ORDER BY date,time");
+        // v1 used a date/time primary key. Multiple taps in a second only updated the daily total.
+        db.execSQL("INSERT INTO drinks(date,time,amount) SELECT g.date, '', " +
+                "round(g.progress) - coalesce(sum(d.amount),0) AS missing FROM goal_progress g " +
+                "LEFT JOIN drinks d ON g.date=d.date GROUP BY g.date HAVING missing > 0");
+        // The old SimpleDateFormat used the phone's locale, including localized digits.
+        normalizeDates(db);
+        db.execSQL("DROP TABLE daily_input");
+        db.execSQL("DROP TABLE goal_progress");
     }
 
-    public void insertData(Time time, Date date, float goal, float progress, float amount) {
-        SQLiteDatabase db = this.getWritableDatabase();
-        ContentValues values = new ContentValues();
-
-        String formattedDate = DATE_FORMAT.format(date);
-        String formattedTime = TIME_FORMAT.format(time);
-
-        values.put("date", formattedDate);
-        values.put("goal", goal);
-        values.put("progress", progress);
-        db.insertWithOnConflict(TABLE_GOAL_PROGRESS, null, values, SQLiteDatabase.CONFLICT_REPLACE);
-
-        values.clear();
-        values.put("date", formattedDate);
-        values.put("time", formattedTime);
-        values.put("amount", amount);
-        db.insert(TABLE_DAILY_INPUT, null, values);
+    private static String asciiDigits(String value) {
+        StringBuilder result = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            int digit = Character.digit(ch, 10);
+            result.append(digit < 0 ? ch : (char)('0' + digit));
+        }
+        return result.toString();
     }
 
-
-    // New method to fetch all three columns in a single query
-    public Map<String, ArrayList<String>> getDailyInputData() {
-        SQLiteDatabase db = this.getReadableDatabase();
-
-        Cursor cursor = db.rawQuery("SELECT date, time, amount FROM " + TABLE_DAILY_INPUT + " ORDER BY date DESC", null);
-
-        ArrayList<String> dates = new ArrayList<>();
-        ArrayList<String> times = new ArrayList<>();
-        ArrayList<String> amounts = new ArrayList<>();
-
-        if (cursor != null) {
-            try {
-                int dateColIndex = cursor.getColumnIndexOrThrow("date");
-                int timeColIndex = cursor.getColumnIndexOrThrow("time");
-                int amountColIndex = cursor.getColumnIndexOrThrow("amount");
-
-                if (cursor.moveToFirst()) {
-                    do {
-                        dates.add(cursor.getString(dateColIndex));
-                        times.add(cursor.getString(timeColIndex));
-                        amounts.add(String.valueOf(cursor.getFloat(amountColIndex))); // Amounts fetched are now in milliliters (ml)
-                    } while (cursor.moveToNext());
-                }
-            } finally {
-                cursor.close();
+    private static void normalizeDates(SQLiteDatabase db) {
+        List<String> dates = new ArrayList<>();
+        try (Cursor c = db.rawQuery("SELECT date FROM goals UNION SELECT date FROM drinks",null)) {
+            while (c.moveToNext()) dates.add(c.getString(0));
+        }
+        for (String date : dates) {
+            String normalized = asciiDigits(date);
+            if (!date.equals(normalized)) {
+                db.execSQL("UPDATE OR REPLACE goals SET date=? WHERE date=?", new Object[]{normalized,date});
+                db.execSQL("UPDATE drinks SET date=? WHERE date=?", new Object[]{normalized,date});
             }
         }
-
-        Map<String, ArrayList<String>> result = new HashMap<>();
-        result.put("date", dates);
-        result.put("time", times);
-        result.put("amount", amounts);
-        return result;
-    }
-
-
-
-
-    public ArrayList<String> getDate() {
-        SQLiteDatabase db = this.getReadableDatabase();
-
-        Cursor cursor = db.rawQuery("SELECT date FROM daily_input ORDER BY date DESC", null);
-        ArrayList<String> array = new ArrayList<>();
-
-        if(cursor != null) {
-            try {
-                int dateColumnIndex = cursor.getColumnIndexOrThrow("date");
-                if(cursor.moveToFirst()) {
-                    do {
-                        array.add(cursor.getString(dateColumnIndex));
-                    } while(cursor.moveToNext());
-                }
-            } finally {
-                cursor.close();
+        try (Cursor c = db.rawQuery("SELECT id,time FROM drinks WHERE time GLOB '*[^0-9:]*'",null)) {
+            while (c.moveToNext()) {
+                db.execSQL("UPDATE drinks SET time=? WHERE id=?",new Object[]{asciiDigits(c.getString(1)),c.getLong(0)});
             }
         }
-        return array;
     }
 
-    public ArrayList<String> getTime() {
-        SQLiteDatabase db = this.getReadableDatabase();
-
-        Cursor cursor = db.rawQuery("SELECT time FROM daily_input ORDER BY date DESC", null);
-        ArrayList<String> array = new ArrayList<>();
-
-        if(cursor != null) {
-            try {
-                int timeColumnIndex = cursor.getColumnIndexOrThrow("time");
-                if(cursor.moveToFirst()) {
-                    do {
-                        array.add(cursor.getString(timeColumnIndex));
-                    } while(cursor.moveToNext());
-                }
-            } finally {
-                cursor.close();
-            }
-        }
-        return array;
+    void saveGoal(LocalDate date, int goal) {
+        getWritableDatabase().execSQL("INSERT OR REPLACE INTO goals VALUES(?,?)",
+                new Object[]{date.toString(), goal});
     }
 
-    public ArrayList<String> getAmount() {
-        SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.rawQuery("SELECT amount FROM daily_input ORDER BY date DESC", null);
-        ArrayList<String> array = new ArrayList<>();
-
-        if(cursor != null) {
-            try {
-                int amountColumnIndex = cursor.getColumnIndexOrThrow("amount");
-                if(cursor.moveToFirst()) {
-                    do {
-                        array.add(String.valueOf(cursor.getFloat(amountColumnIndex))); // Amounts fetched are now in milliliters (ml)
-                    } while(cursor.moveToNext());
-                }
-            } finally {
-                cursor.close();
-            }
+    void add(LocalDateTime now, int amount, int goal) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            saveGoal(now.toLocalDate(), goal);
+            ContentValues values = new ContentValues();
+            values.put("date", now.toLocalDate().toString());
+            values.put("time", CLOCK.format(now));
+            values.put("amount", amount);
+            db.insertOrThrow("drinks", null, values);
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
         }
-        return array;
     }
 
-    public int[] getCompleteDays() {
+    void edit(long id, int amount) {
+        getWritableDatabase().execSQL("UPDATE drinks SET amount=? WHERE id=?", new Object[]{amount, id});
+    }
 
-        Calendar c = Calendar.getInstance();
-        c.set(Calendar.HOUR_OF_DAY, 0);
-        c.set(Calendar.MINUTE, 0);
-        c.set(Calendar.SECOND, 0);
-        c.set(Calendar.MILLISECOND, 0);
-        c.add(Calendar.DATE, -7);
-        String startDateString = DATE_FORMAT.format(c.getTime());
+    void delete(long id) {
+        getWritableDatabase().delete("drinks", "id=?", new String[]{Long.toString(id)});
+    }
 
-        SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_GOAL_PROGRESS + " WHERE date >= ? ORDER BY date DESC", new String[]{startDateString});
-
-        int[] daysOfWeek = {-1,-1,-1,-1,-1,-1,-1};
-        int arrayCounter = 0;
-
-        if(cursor != null) {
-            try {
-                int dateColIndex = cursor.getColumnIndexOrThrow("date");
-                int progressColIndex = cursor.getColumnIndexOrThrow("progress");
-                int goalColIndex = cursor.getColumnIndexOrThrow("goal");
-
-                if(cursor.moveToFirst()) {
-                    do{
-                        java.util.Date recordDate = null;
-                        try {
-                            recordDate = DATE_FORMAT.parse(cursor.getString(dateColIndex));
-                        } catch (java.text.ParseException e) {
-                            e.printStackTrace();
-                            continue;
-                        }
-
-                        if(recordDate != null) {
-                            if(cursor.getFloat(progressColIndex) >= cursor.getFloat(goalColIndex)) {
-                                Calendar dayCal = Calendar.getInstance();
-                                dayCal.setTime(recordDate);
-                                daysOfWeek[arrayCounter] = dayCal.get(Calendar.DAY_OF_WEEK);
-                                arrayCounter++;
-                                if (arrayCounter >= 7) {
-                                    break;
-                                }
-                            }
-                        }
-
-                    } while(cursor.moveToNext());
-                }
-            } finally {
-                cursor.close();
+    Day day(LocalDate date, int fallbackGoal) {
+        String[] args = {date.toString()};
+        int goal = fallbackGoal;
+        int total = 0;
+        List<Drink> drinks = new ArrayList<>();
+        SQLiteDatabase db = getReadableDatabase();
+        try (Cursor c = db.rawQuery("SELECT goal FROM goals WHERE date=?", args)) {
+            if (c.moveToFirst() && c.getInt(0) > 0) goal = c.getInt(0);
+        }
+        try (Cursor c = db.rawQuery("SELECT id,time,amount FROM drinks WHERE date=? ORDER BY time DESC,id DESC", args)) {
+            while (c.moveToNext()) {
+                total += c.getInt(2);
+                drinks.add(new Drink(c.getLong(0), c.getString(1), c.getInt(2)));
             }
         }
-        return daysOfWeek;
+        return new Day(date, goal, total, drinks);
     }
 }
-
-
-
-

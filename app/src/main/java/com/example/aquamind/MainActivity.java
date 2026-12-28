@@ -1,298 +1,532 @@
 package com.example.aquamind;
 
-import androidx.appcompat.app.ActionBarDrawerToggle;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
-import androidx.core.view.WindowCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
-import androidx.preference.PreferenceManager;
+import static com.example.aquamind.Artwork.Symbol.*;
 
-import android.app.AlarmManager;
-import android.app.NotificationChannel;
+import android.Manifest;
+import android.app.AlertDialog;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
-import android.content.Context;
+import android.app.TimePickerDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.content.SharedPreferences;
-import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.widget.ArrayAdapter;
-import android.widget.Button;
-import android.widget.ImageButton;
-import android.widget.ImageView;
-import android.widget.ListView;
-import android.widget.ProgressBar;
+import android.provider.Settings;
+import android.text.format.DateFormat;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
-import android.util.Log;
-import android.widget.Toast; // Import Toast for user feedback
+import android.widget.Toast;
 
-import java.sql.Time;
-import java.util.Calendar;
-import java.util.Date;
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
-public class MainActivity extends AppCompatActivity {
+public final class MainActivity extends Ui {
+    private static final String[] TABS = {"Today","History","Guide","Settings"};
+    private static final Artwork.Symbol[] ICONS = {DROP,CHART,BOOK,GEAR};
+    private final OnBackPressedCallback back = new OnBackPressedCallback(false) {
+        @Override public void handleOnBackPressed() { navigate(0); }
+    };
+    private final ActivityResultLauncher<String> permission = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {
+                setReminders(granted);
+                if (!granted) notificationSettings();
+            });
+    private DatabaseHelper db;
+    private Profile profile;
+    private LinearLayout content, tabs;
+    private ScrollView scroll;
+    private LocalDate today, selected;
+    private int tab;
+    private Toast feedback;
 
-    // Conversion constant (no longer used for FL_OZ_TO_MILLILITER as all units are internal in ML now)
-    // private static final float FL_OZ_TO_MILLILITER = 29.5735f;
-
-    // UI elements
-    TextView waterAmountText;
-    ProgressBar waterProgressBar;
-    ImageButton waterBottle;
-    Button weeklyReportButton;
-    TextView recommendedGoal;
-
-    // Side menu
-    private String[] navigationDrawerItemTitles;
-    private DrawerLayout drawerLayout;
-    private ListView drawerList;
-    ActionBarDrawerToggle drawerToggle;
-
-    // Water logic (containerSize, goal, currentAmount will now be in ML internally)
-    float containerSize;
-    float goal;
-    float incrementCount;
-    float currentAmount;
-
-    // Notifications
-    private AlarmManager alarmMgr;
-    private PendingIntent alarmIntent;
-
-    SharedPreferences pref;
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        setContentView(R.layout.activity_main);
-
-        pref = PreferenceManager.getDefaultSharedPreferences(this);
-        SharedPreferences.Editor edit = pref.edit();
-
-
-        // Get current date for comparison (midnight of current day)
-        Calendar currentCal = Calendar.getInstance();
-        currentCal.set(Calendar.HOUR_OF_DAY, 0);
-        currentCal.set(Calendar.MINUTE, 0);
-        currentCal.set(Calendar.SECOND, 0);
-        currentCal.set(Calendar.MILLISECOND, 0);
-        long currentDayMillis = currentCal.getTimeInMillis();
-
-        // Get stored date (midnight of stored day)
-        long storedDayMillis = pref.getLong("last_reset_day_millis", 0);
-
-        // Check if stored date is empty or if it's a new day
-        if (storedDayMillis == 0 || currentDayMillis > storedDayMillis) {
-            edit.putLong("last_reset_day_millis", currentDayMillis);
-            edit.putFloat("current_amount", 0);
-            edit.apply();
+    private final Runnable rollover = new Runnable() {
+        @Override public void run() {
+            if (!LocalDate.now().equals(today)) render();
+            scroll.postDelayed(this, 1000);
         }
+    };
 
-        // ManageDrawables.setDefaultDayOfWeekColors(this, Color.GRAY, new ImageView[7]);
-
-
-
-
-        // Toolbar and drawer setup
-        Toolbar toolbar = findViewById(R.id.toolbar);
-        setSupportActionBar(toolbar);
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayShowTitleEnabled(false);
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        db = new DatabaseHelper(this);
+        profile = new Profile(this);
+        today = LocalDate.now();
+        selected = today;
+        if (state != null) {
+            tab = state.getInt("tab");
+            selected = LocalDate.parse(state.getString("selected",today.toString()));
         }
-
-
-        drawerLayout = findViewById(R.id.drawer_main_layout);
-        drawerList = findViewById(R.id.left_drawer);
-
-        navigationDrawerItemTitles = getResources().getStringArray(R.array.navigation_drawer_items_main_array);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, navigationDrawerItemTitles);
-        drawerList.setAdapter(adapter);
-
-        // --- THIS IS WHERE SETTINGS IS LAUNCHED ---
-        drawerList.setOnItemClickListener((parent, view, position, id) -> {
-            switch (position) {
-                case 0:
-                    // Launch Settings Activity
-                    startActivity(new Intent(MainActivity.this, Settings.class));
-                    break;
-                case 1:
-                    startActivity(new Intent(MainActivity.this, MoreInformation.class));
-                    break;
+        getOnBackPressedDispatcher().addCallback(this,back);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(),false);
+        LinearLayout root = box(false);
+        root.setBackgroundColor(BG);
+        scroll = put(root,new ScrollView(this),FILL,0,1,0);
+        scroll.setVerticalScrollBarEnabled(false);
+        FrameLayout center = new FrameLayout(this) {
+            @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                content.getLayoutParams().width = Math.min(dp(600), MeasureSpec.getSize(widthSpec));
+                super.onMeasure(widthSpec,heightSpec);
             }
+        };
+        scroll.addView(center);
+        content = box(false);
+        center.addView(content,new FrameLayout.LayoutParams(FILL,WRAP,Gravity.CENTER_HORIZONTAL));
+        content.setPadding(dp(19),dp(10),dp(19),dp(24));
+        tabs = add(root,box(true),0);
+        tabs.setBackgroundColor(PAPER);
+        tabs.setElevation(dp(6));
+        setContentView(root);
+        WindowCompat.getInsetsController(getWindow(),root).setAppearanceLightStatusBars(true);
+        WindowCompat.getInsetsController(getWindow(),root).setAppearanceLightNavigationBars(true);
+        ViewCompat.setOnApplyWindowInsetsListener(root,(view,windowInsets) -> {
+            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            root.setPadding(bars.left,bars.top,bars.right,0);
+            tabs.setPadding(0,dp(6),0,dp(7)+bars.bottom);
+            return windowInsets;
         });
-
-
-        drawerToggle = new ActionBarDrawerToggle(this, drawerLayout, toolbar, R.string.app_name, R.string.app_name);
-        drawerLayout.addDrawerListener(drawerToggle);
-        drawerToggle.syncState();
-
-        // View bindings
-        recommendedGoal = findViewById(R.id.recommended_goal);
-        waterAmountText = findViewById(R.id.waterAmount);
-        waterProgressBar = findViewById(R.id.progressBar);
-        waterBottle = findViewById(R.id.WaterBottle);
-        weeklyReportButton = findViewById(R.id.weeklyReport);
-
-        // Hydration logic - now reading directly as ML
-        containerSize = Float.parseFloat(pref.getString("container_size", "250")); // Default 250ml
-        goal = Float.parseFloat(pref.getString("goal", "2000")); // Default 2000ml
-
-        incrementCount = (containerSize / goal) * 100;
-
-        // Get current amount (from preferences, potentially reset by date comparison above)
-        currentAmount = pref.getFloat("current_amount", 0);
-
-        waterProgressBar.setProgress((int) ((currentAmount / goal) * 100));
-
-        waterAmountText.setText(String.format(Locale.getDefault(), "%.0f ml / %.0f ml", currentAmount, goal));
-
-
-        weeklyReportButton.setOnClickListener(view -> {
-            DatabaseHelper db = new DatabaseHelper(MainActivity.this);
-            int[] completeDays = db.getCompleteDays();
-            startActivity(new Intent(MainActivity.this, WeeklyReport.class));
-        });
-
-        // Notification setup
-        if (pref.getBoolean("switch", false)) {
-            addNotification();
-        } else {
-            cancelNotification();
-        }
     }
 
-    @Override
-    protected void onResume() {
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        navigate(0);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putInt("tab",tab);
+        state.putString("selected",selected.toString());
+        super.onSaveInstanceState(state);
+    }
+
+    @Override protected void onResume() {
         super.onResume();
-        pref = PreferenceManager.getDefaultSharedPreferences(this);
+        if (profile.start() >= profile.end()) profile.set("end",1439);
+        if (profile.start() >= profile.end()) profile.startAt(480);
+        Notify.schedule(this);
+        render();
+        scroll.postDelayed(rollover,1000);
+    }
 
-        // Parse height and weight, handle missing/invalid data
-        int height, weight;
+    @Override protected void onPause() {
+        scroll.removeCallbacks(rollover);
+        super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        db.close();
+        super.onDestroy();
+    }
+
+    private void navigate(int index) {
+        tab = index;
+        selected = LocalDate.now();
+        scroll.scrollTo(0,0);
+        render();
+    }
+
+    private void render() {
+        LocalDate now = LocalDate.now();
+        if (selected.equals(today) || selected.isAfter(now)) selected = now;
+        today = now;
+        back.setEnabled(tab != 0);
+        tabs.removeAllViews();
+        content.removeAllViews();
+        for (int i=0; i<TABS.length; i++) {
+            int index = i;
+            int color = i == tab ? BLUE : SUB;
+            LinearLayout item = put(tabs,box(false),0,WRAP,1,0);
+            item.setGravity(Gravity.CENTER);
+            item.setMinimumHeight(dp(54));
+            LinearLayout chip = put(item,box(true),56,31,0,0);
+            chip.setGravity(Gravity.CENTER);
+            if (i == tab) chip.setBackground(shape(ICE,16));
+            icon(chip,ICONS[i],color,21);
+            put(item,text(TABS[i],12,color,true),WRAP,WRAP,0,3);
+            item.setSelected(i == tab);
+            tap(item,TABS[i],() -> navigate(index));
+        }
+        switch (tab) {
+            case 1 -> history();
+            case 2 -> guide();
+            case 3 -> settings();
+            default -> home();
+        }
+    }
+
+    private void message(String value) {
+        if (feedback != null) feedback.cancel();
+        feedback = Toast.makeText(this,value,Toast.LENGTH_SHORT);
+        feedback.show();
+    }
+
+    private String date(LocalDate day,String pattern) {
+        return day.format(DateTimeFormatter.ofPattern(pattern,Locale.getDefault()));
+    }
+
+    private String clock(LocalTime time) {
+        String pattern = DateFormat.is24HourFormat(this) ? "HH:mm" : "h:mm a";
+        return time.format(DateTimeFormatter.ofPattern(pattern,Locale.getDefault()));
+    }
+
+    private void title(String name, String detail) {
+        add(content,text(name,30,NAVY,true),12);
+        add(content,text(detail,15,SUB,false),5);
+    }
+
+    private void home() {
+        DatabaseHelper.Day day = db.day(today,profile.goal());
+        LinearLayout header = add(content,box(true),0);
+        icon(header,BRAND,BLUE,34);
+        space(header,5);
+        put(header,text("Aquamind",24,NAVY,true),0,WRAP,1,0);
+        LinearLayout bell = put(header,iconButton(BELL,"Reminder settings",() -> navigate(3)),48,48,0,0);
+        bell.setBackground(shape(PAPER,24));
+        hero(day);
+
+        LinearLayout quick = add(content,box(true),20);
+        put(quick,text("Quick add",20,NAVY,true),0,WRAP,1,0);
+        quick.addView(text("Tap to log",13,SUB,false));
+        LinearLayout sizes = add(content,box(true),12);
+        int[] amounts = {150,profile.serving(),350,500};
+        Artwork.Symbol[] vessels = {SMALL,GLASS,MUG,BOTTLE};
+        for (int i=0; i<amounts.length; i++) {
+            int amount = amounts[i];
+            if (i != 1 && amount == amounts[1]) amount = 250;
+            final int portion = amount;
+            if (i > 0) space(sizes,8);
+            LinearLayout tile = put(sizes,box(false),0,WRAP,1,0);
+            tile.setGravity(Gravity.CENTER);
+            tile.setBackground(shape(PAPER,17));
+            pad(tile,1,12);
+            icon(tile,vessels[i],BLUE,42);
+            TextView caption = put(tile,text(portion + " ml",14,NAVY,true),WRAP,WRAP,0,6);
+            caption.setGravity(Gravity.CENTER);
+            tap(tile,"Add " + portion + " ml",() -> log(portion));
+        }
+        button(content,PLUS,"Add custom amount",() -> input("Add water","ml",0,5000,"Add",this::log,null));
+        LinearLayout logHeader = add(content,box(true),10);
+        put(logHeader,text("Today’s log",20,NAVY,true),0,WRAP,1,0);
+        logHeader.addView(link("View history",() -> navigate(1)));
+        entries(day,3);
+    }
+
+    private void hero(DatabaseHelper.Day day) {
+        FrameLayout hero = put(content,new FrameLayout(this),FILL,WRAP,0,14);
+        hero.setBackground(shape(ICE,26));
+        hero.setClipToOutline(true);
+        hero.addView(new Artwork(this,SEA,BLUE),new FrameLayout.LayoutParams(FILL,FILL));
+        LinearLayout front = box(false);
+        hero.addView(front,new FrameLayout.LayoutParams(FILL,WRAP));
+        front.setPadding(dp(20),dp(19),dp(20),dp(17));
+        front.setMinimumHeight(dp(234));
+        LinearLayout dateLine = add(front,box(true),0);
+        icon(dateLine,CALENDAR,NAVY,16);
+        space(dateLine,7);
+        dateLine.addView(text("Today, " + date(today,"d MMM"),14,NAVY,true));
+        LinearLayout total = add(front,box(true),11);
+        total.setGravity(Gravity.BOTTOM);
+        TextView amount = text(num(day.total()),42,NAVY,true);
+        total.addView(amount);
+        space(total,6);
+        TextView unit = text("ml",20,NAVY,true);
+        unit.setPadding(0,0,0,dp(5));
+        total.addView(unit);
+        LinearLayout target = put(front,box(true),WRAP,WRAP,0,0);
+        target.setMinimumHeight(dp(48));
+        target.addView(text("of " + ml(day.goal()),15,NAVY,true));
+        space(target,8);
+        icon(target,EDIT,BLUE,15);
+        pad(target,0,2);
+        tap(target,"Change daily goal, " + ml(day.goal()),this::goalDialog);
+        LinearLayout meter = put(front,box(true),WRAP,WRAP,0,0);
+        LinearLayout track = put(meter,box(true),96,8,0,0);
+        track.setBackground(shape(0xbaffffff,5));
+        track.setWeightSum(100);
+        put(track,new View(this),0,8,day.percent(),0).setBackground(shape(BLUE,5));
+        space(meter,8);
+        meter.addView(text(day.percent() + "%",14,BLUE,true));
+        put(front,new View(this),FILL,47,1,0);
+        LinearLayout status = add(front,box(true),0);
+        icon(status,day.complete() ? CHECK : TARGET,PAPER,18);
+        space(status,7);
+        String remaining = day.complete() ? "Goal reached" : ml(day.goal()-day.total()) + " left";
+        put(status,text(remaining,14,PAPER,true),0,WRAP,1,0);
+        int count = day.drinks().size();
+        status.addView(text(count + (count == 1 ? " drink" : " drinks"),14,PAPER,true));
+    }
+
+    private void log(int amount) {
+        LocalDateTime now = LocalDateTime.now();
+        db.add(now,amount,profile.goal());
+        DatabaseHelper.Day day = db.day(now.toLocalDate(),profile.goal());
+        boolean justReached = day.complete() && day.total() - amount < day.goal();
+        if (day.complete()) getSystemService(NotificationManager.class).cancel(1);
+        render();
+        message(justReached ? "Daily goal reached!" : ml(amount) + " added");
+    }
+
+    private void entries(DatabaseHelper.Day day, int limit) {
+        LinearLayout list = card(content,4);
+        if (day.drinks().isEmpty()) {
+            LinearLayout empty = add(list,box(true),0);
+            pad(empty,18,18);
+            icon(empty,WAVE,BLUE,26);
+            space(empty,13);
+            LinearLayout copy = put(empty,box(false),0,WRAP,1,0);
+            copy.addView(text("No drinks logged",15,NAVY,true));
+            if (day.date().equals(today)) {
+                if (tab == 0) add(copy,text("Choose a size above to start.",14,SUB,false),4);
+                else empty.addView(link("Add water",() -> navigate(0)));
+            }
+            return;
+        }
+        int shown = 0;
+        for (DatabaseHelper.Drink drink : day.drinks()) {
+            if (shown >= limit) break;
+            if (shown++ > 0) divider(list);
+            String timestamp = drink.time().isEmpty() ? "Imported total" : clock(LocalTime.parse(drink.time()));
+            row(list,DROP,ml(drink.amount()),timestamp,() ->
+                    input("Edit drink","ml",drink.amount(),5000,"Save",amount -> {
+                        db.edit(drink.id(),amount);
+                        render();
+                    },() -> {
+                        db.delete(drink.id());
+                        render();
+                    }));
+        }
+    }
+
+    private void history() {
+        title("History","Weekly progress and daily logs");
+        LocalDate monday = selected.with(DayOfWeek.MONDAY);
+        LinearLayout range = add(content,box(true),12);
+        put(range,iconButton(BACK,"Previous week",() -> {
+            selected = selected.minusWeeks(1);
+            render();
+        }),48,48,0,0);
+        String dates = date(monday,"d MMM") + " – " + date(monday.plusDays(6),"d MMM yyyy");
+        TextView week = put(range,text(dates,16,NAVY,true),0,WRAP,1,0);
+        week.setGravity(Gravity.CENTER);
+        LinearLayout next = put(range,iconButton(NEXT,"Next week",() -> {
+            selected = selected.plusWeeks(1);
+            render();
+        }),48,48,0,0);
+        if (monday.plusWeeks(1).isAfter(today)) next.setVisibility(View.INVISIBLE);
+
+        LinearLayout chart = card(content,8);
+        pad(chart,10,16);
+        List<DatabaseHelper.Day> days = new ArrayList<>();
+        int total = 0, complete = 0;
+        for (int i=0; i<7; i++) {
+            DatabaseHelper.Day day = db.day(monday.plusDays(i),profile.goal());
+            days.add(day);
+            total += day.total();
+            if (day.complete()) complete++;
+        }
+        LinearLayout summary = add(chart,box(true),0);
+        pad(summary,8,0);
+        put(summary,text(ml(total),24,NAVY,true),0,WRAP,1,0);
+        summary.addView(text(complete + "/7 goals met",14,TEAL,true));
+        LinearLayout bars = add(chart,box(true),16);
+        for (DatabaseHelper.Day day : days) {
+            LocalDate when = day.date();
+            boolean active = when.equals(selected);
+            LinearLayout column = put(bars,box(false),0,WRAP,1,0);
+            column.setGravity(Gravity.CENTER);
+            pad(column,0,10);
+            if (active) column.setBackground(shape(ICE,16));
+            int color = day.complete() ? TEAL : BLUE;
+            icon(column,day.complete() ? CHECK : DROP,day.total()==0 ? 0xffb8cfe1 : color,14);
+            LinearLayout bar = put(column,box(false),16,94,0,8);
+            bar.setGravity(Gravity.BOTTOM);
+            bar.setBackground(shape(0xffe0ecf6,10));
+            int height = day.total() == 0 ? 0 : Math.max(3,94 * day.percent() / 100);
+            put(bar,new View(this),16,height,0,0).setBackground(shape(color,10));
+            put(column,text(date(when,"EEE"),12,active ? BLUE : SUB,true),WRAP,WRAP,0,9);
+            put(column,text(date(when,"d"),15,active ? BLUE : NAVY,true),WRAP,WRAP,0,3);
+            if (when.isAfter(today)) column.setAlpha(.45f);
+            else tap(column,date(when,"d MMMM") + ", " + ml(day.total()) + ", " + day.percent() + "%",() -> {
+                selected = when;
+                render();
+            });
+        }
+        DatabaseHelper.Day day = days.get(selected.getDayOfWeek().getValue()-1);
+        LinearLayout details = add(content,box(true),16);
+        put(details,text(date(selected,"EEE, d MMM"),20,NAVY,true),0,WRAP,1,0);
+        if (!selected.equals(today)) details.addView(link("Back to today",() -> navigate(1)));
+        String progress = ml(day.total()) + " of " + ml(day.goal()) + "   ·   " + day.percent() + "%";
+        add(content,text(progress,14,SUB,false),5);
+        space(content,10);
+        entries(day,Integer.MAX_VALUE);
+    }
+
+    private void guide() {
+        title("Hydration guide","Small habits for everyday hydration");
+        FrameLayout art = put(content,new FrameLayout(this),FILL,164,0,20);
+        art.setBackground(shape(ICE,26));
+        art.setClipToOutline(true);
+        art.addView(new Artwork(this,SEA,BLUE),new FrameLayout.LayoutParams(FILL,FILL));
+        TextView caption = text("A little,\noften.",26,NAVY,true);
+        pad(caption,20,20);
+        art.addView(caption);
+        tip(HEART,"Why water matters","Water helps regulate your temperature, cushions your joints and helps your body remove waste.");
+        tip(SUN,"Adjust to your day","Heat and exercise can change how much fluid you need. If you have a prescribed fluid limit, follow your care team’s guidance.");
+        tip(GLASS,"Make it a habit","Keep a refillable bottle nearby. Try a glass of water with meals or add lemon for a change of flavour.");
+        tip(LEAF,"Beyond plain water","Other drinks and foods such as fruit also contribute to your fluid intake. This log counts only what you enter.");
+        heading(content,"Further reading",22);
+        LinearLayout more = card(content,12);
+        row(more,BOOK,"Water and healthier drinks","CDC",() -> read("https://www.cdc.gov/healthy-weight-growth/water-healthy-drinks/index.html"));
+        divider(more);
+        row(more,BOOK,"Water, drinks and hydration","NHS",() -> read("https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/water-drinks-nutrition/"));
+    }
+
+    private void tip(Artwork.Symbol symbol, String title, String body) {
+        LinearLayout group = card(content,14);
+        pad(group,17,16);
+        LinearLayout header = add(group,box(true),0);
+        icon(header,symbol,BLUE,22);
+        space(header,10);
+        header.addView(text(title,17,NAVY,true));
+        add(group,text(body,15,SUB,false),9).setLineSpacing(dp(3),1);
+    }
+
+    private void read(String url) {
         try {
-            height = Integer.parseInt(pref.getString("height", "170")); // Default 170cm
-        } catch (NumberFormatException e) {
-            height = 170;
-            Log.e("MainActivity", "Invalid height preference: " + e.getMessage());
-        }
-        try {
-            weight = Integer.parseInt(pref.getString("weight", "70")); // Default 70kg
-        } catch (NumberFormatException e) {
-            weight = 70;
-            Log.e("MainActivity", "Invalid weight preference: " + e.getMessage());
-        }
-
-
-        calculateAndDisplayRecommendedGoal(height, weight);
-
-        // Also update the displayed current amount and progress bar in onResume
-        currentAmount = pref.getFloat("current_amount", 0);
-        containerSize = Float.parseFloat(pref.getString("container_size", "250")); // Reload container size as it might have changed
-        goal = Float.parseFloat(pref.getString("goal", "2000")); // Reload goal as it might have changed in settings
-        waterProgressBar.setProgress((int) ((currentAmount / goal) * 100));
-
-        waterAmountText.setText(String.format(Locale.getDefault(), "%.0f ml / %.0f ml", currentAmount, goal));
-
-
-        if (pref.getBoolean("switch", false)) {
-            addNotification();
-        } else {
-            cancelNotification();
+            startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));
+        } catch (ActivityNotFoundException ignored) {
+            message("No browser is available.");
         }
     }
 
-    public void waterOnClick(android.view.View view) {
+    private void settings() {
+        title("Settings","Your goals, schedule and profile");
+        heading(content,"Daily target",22);
+        LinearLayout goals = card(content,10);
+        row(goals,TARGET,"Daily goal",ml(profile.goal()),this::goalDialog);
+        divider(goals);
+        row(goals,GLASS,"My glass",ml(profile.serving()),() ->
+                input("Quick-add glass","ml",profile.serving(),5000,"Save",amount -> {
+                    profile.set("container_size",amount);
+                    render();
+                },null));
 
-        if (currentAmount >= goal) {
-            Toast.makeText(this, "Congratulation 🎉 Your Daily Goal Completed", Toast.LENGTH_SHORT).show();
-            return; // Stop execution if goal is already met or exceeded
-        }
+        heading(content,"Reminders",22);
+        LinearLayout reminders = card(content,10);
+        boolean blocked = profile.enabled() && !Notify.allowed(this);
+        row(reminders,BELL,"Water reminders",blocked ? "Blocked" : profile.enabled() ? "On" : "Off",
+                this::toggleReminders);
+        if (blocked) add(reminders,link("Allow notifications in Android settings",this::notificationSettings),0);
+        divider(reminders);
+        row(reminders,SUN,"Start at",timeLabel(profile.start()),() -> pickTime(true));
+        divider(reminders);
+        row(reminders,MOON,"Stop at",timeLabel(profile.end()),() -> pickTime(false));
+        divider(reminders);
+        row(reminders,CLOCK,"Repeat every",profile.interval() + " min",this::pickInterval);
+        add(content,text("Reminders pause when you reach your goal. Android may delay them to save battery.",13,SUB,false),10);
 
-
-        currentAmount += containerSize;
-
-
-        float displayAmount = currentAmount;
-        if (displayAmount > goal) {
-            displayAmount = goal;
-        }
-
-        // Recalculate and set progress to maintain accuracy
-        waterProgressBar.setProgress((int) ((displayAmount / goal) * 100)); // Use displayAmount for progress bar
-
-        waterAmountText.setText(String.format(Locale.getDefault(), "%.0f ml / %.0f ml", currentAmount, goal)); // Still show actual currentAmount in text
-
-        SharedPreferences.Editor edit = pref.edit();
-        edit.putFloat("current_amount", currentAmount);
-        edit.apply();
-
-        java.util.Date utilDate = new java.util.Date();
-        java.sql.Date date = new java.sql.Date(utilDate.getTime());
-        java.sql.Time time = new java.sql.Time(utilDate.getTime());
-        DatabaseHelper db = new DatabaseHelper(this);
-        db.insertData(time, date, goal, currentAmount, containerSize);
+        heading(content,"Personal estimate",22);
+        LinearLayout personal = card(content,10);
+        row(personal,EDIT,"Height",profile.height() + " cm",() -> measurement("Height","height","cm",300,profile.height()));
+        divider(personal);
+        row(personal,EDIT,"Weight",profile.weight() + " kg",() -> measurement("Weight","weight","kg",600,profile.weight()));
+        divider(personal);
+        add(personal,link("Use estimate of " + ml(profile.estimate()),() -> saveGoal(profile.estimate())),4);
+        add(content,text("This rough estimate uses your height and weight. Individual needs vary. Follow any fluid limits set by your clinician.",13,SUB,false),10);
     }
 
-    private void addNotification() {
-        alarmMgr = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
-        Intent intent = new Intent(this, Notify.class);
-
-        // Use FLAG_IMMUTABLE as required for API 31+
-        alarmIntent = PendingIntent.getBroadcast(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-        Calendar calendar = Calendar.getInstance();
-        calendar.setTimeInMillis(System.currentTimeMillis());
-
-        // --- Integrate Wake Up Time & Bedtime ---
-        int wakeUpHour = Integer.parseInt(pref.getString("wake_up_hour", "8"));
-        int wakeUpMinute = Integer.parseInt(pref.getString("wake_up_minute", "0"));
-
-        calendar.set(Calendar.HOUR_OF_DAY, wakeUpHour);
-        calendar.set(Calendar.MINUTE, wakeUpMinute);
-        calendar.set(Calendar.SECOND, 0);
-
-        if (calendar.getTimeInMillis() < System.currentTimeMillis()) {
-            calendar.add(Calendar.DAY_OF_YEAR, 1);
-        }
-
-        long repeatInterval = 1000 * 60 * 30; // 30 minutes
-        alarmMgr.setRepeating(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), repeatInterval, alarmIntent);
+    private void measurement(String label,String key,String unit,int max,int value) {
+        input(label,unit,value,max,"Save",n -> {
+            profile.set(key,n);
+            render();
+        },null);
     }
 
-    private void cancelNotification() {
-        if (alarmMgr != null && alarmIntent != null) {
-            alarmMgr.cancel(alarmIntent);
-        }
+    private void goalDialog() {
+        input("Daily goal","ml",profile.goal(),10000,"Save",this::saveGoal,null);
     }
 
+    private void saveGoal(int amount) {
+        db.saveGoal(LocalDate.now(),amount);
+        profile.set("goal",amount);
+        if (db.day(LocalDate.now(),amount).complete()) getSystemService(NotificationManager.class).cancel(1);
+        render();
+        message("Daily goal set to " + ml(amount));
+    }
 
-    private void calculateAndDisplayRecommendedGoal(int heightCm, int weightKg) {
-        // This formula is a simplified example.
-        // A common rough estimate for daily water intake is:
-        // Weight in kg * 30 to 40 ml (for moderately active adults)
+    private void toggleReminders() {
+        if (profile.enabled()) setReminders(false);
+        else if (Notify.allowed(this)) setReminders(true);
+        else if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS);
+        } else notificationSettings();
+    }
 
-        float recommendedGoalMl = weightKg * 35;
+    private void notificationSettings() {
+        new AlertDialog.Builder(this).setTitle("Notifications are off")
+                .setMessage("Allow Aquamind notifications in Android settings to receive water reminders.")
+                .setNegativeButton("Cancel",null)
+                .setPositiveButton("Open settings",(d,i) -> {
+                    Intent settings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:" + getPackageName()));
+                    startActivity(settings);
+                }).show();
+    }
 
+    private void setReminders(boolean value) {
+        profile.prefs.edit().putBoolean("switch",value).apply();
+        updateSchedule();
+    }
 
-        if (heightCm > 150) {
-            recommendedGoalMl += (heightCm - 150) * 5;
+    private void updateSchedule() {
+        Notify.schedule(this);
+        render();
+    }
+
+    private String timeLabel(int minutes) { return clock(LocalTime.of(minutes/60,minutes%60)); }
+
+    private void pickTime(boolean start) {
+        int value = start ? profile.start() : profile.end();
+        new TimePickerDialog(this,(view,hour,minute) -> {
+            int time = hour * 60 + minute;
+            if (start ? time >= profile.end() : time <= profile.start()) {
+                message("Start must be earlier than stop on the same day.");
+                return;
+            }
+            if (start) profile.startAt(time);
+            else profile.set("end",time);
+            updateSchedule();
+        },value/60,value%60,DateFormat.is24HourFormat(this)).show();
+    }
+
+    private void pickInterval() {
+        String[] options = new String[Profile.INTERVALS.length];
+        int checked = -1;
+        for (int i=0; i<options.length; i++) {
+            options[i] = Profile.INTERVALS[i] + " minutes";
+            if (Profile.INTERVALS[i] == profile.interval()) checked = i;
         }
-
-
-        if (recommendedGoalMl < 1500) recommendedGoalMl = 1500;
-        if (recommendedGoalMl > 4000) recommendedGoalMl = 4000;
-
-
-        recommendedGoal.setText(String.format(Locale.getDefault(), "Recommended goal: %.0f ml", recommendedGoalMl));
-
-
+        new AlertDialog.Builder(this).setTitle("Repeat every").setSingleChoiceItems(options,checked,(d,i) -> {
+            profile.set("interval",Profile.INTERVALS[i]);
+            d.dismiss();
+            updateSchedule();
+        }).setNegativeButton("Cancel",null).show();
     }
 }
-
-
-
-
-
-
