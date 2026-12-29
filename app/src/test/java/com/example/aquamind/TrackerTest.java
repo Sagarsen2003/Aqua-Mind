@@ -180,6 +180,46 @@ public class TrackerTest {
         }
     }
 
+    @Test public void themeChoiceSurvivesRestartAndPreservesDrinks() {
+        Profile profile = new Profile(app);
+        assertEquals(Profile.Theme.SYSTEM,profile.theme());
+        try (var controller = Robolectric.buildActivity(MainActivity.class).setup()) {
+            View root = controller.get().findViewById(android.R.id.content);
+            click(root,"Add 250 ml");
+            click(root,"Settings");
+            click(root,"Dark theme");
+            shadowOf(android.os.Looper.getMainLooper()).idle();
+            assertEquals(Profile.Theme.DARK,profile.theme());
+        }
+        try (var controller = Robolectric.buildActivity(MainActivity.class).setup()) {
+            MainActivity activity = controller.get();
+            assertTrue(activity.dark);
+            assertEquals(0xff081220,activity.background);
+            View root = activity.findViewById(android.R.id.content);
+            assertNotNull(find(root,"250"));
+            click(root,"Settings");
+            assertTrue(find(root,"Dark theme").isSelected());
+            click(root,"System theme");
+            shadowOf(android.os.Looper.getMainLooper()).idle();
+            assertEquals(Profile.Theme.SYSTEM,profile.theme());
+        }
+    }
+
+    @Test @Config(qualifiers = "+night")
+    public void followsSystemNightAndAllowsLightOverride() {
+        try (var controller = Robolectric.buildActivity(MainActivity.class).setup()) {
+            assertTrue(controller.get().dark);
+            View root = controller.get().findViewById(android.R.id.content);
+            click(root,"Settings");
+            click(root,"Light theme");
+            shadowOf(android.os.Looper.getMainLooper()).idle();
+        }
+        try (var controller = Robolectric.buildActivity(MainActivity.class).setup()) {
+            assertFalse(controller.get().dark);
+            assertEquals(0xfff4f8fc,controller.get().background);
+        }
+    }
+
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void renderPreviews() throws IOException {
         android.widget.ImageView launcher = new android.widget.ImageView(app);
@@ -204,15 +244,23 @@ public class TrackerTest {
             db.add(today.atTime(12,15),250,2000);
             db.add(today.atTime(14,20),250,2000);
         }
+        renderTheme(Profile.Theme.LIGHT,"");
+        renderTheme(Profile.Theme.DARK,"Dark");
+    }
+
+    private void renderTheme(Profile.Theme theme, String suffix) throws IOException {
+        new Profile(app).setTheme(theme);
         try (var controller = Robolectric.buildActivity(MainActivity.class).setup()) {
+            assertEquals(theme == Profile.Theme.DARK,controller.get().dark);
             View root = controller.get().findViewById(android.R.id.content);
             for (String tab : new String[]{"Today","History","Guide","Settings"}) {
                 click(root,tab);
                 if (tab.equals("History")) click(root,"Previous week");
-                capture(root,tab,393,860);
+                capture(root,tab+suffix,393,860);
             }
+            capture(root,"SettingsCompact"+suffix,320,640);
             click(root,"Today");
-            capture(root,"Compact",320,640);
+            capture(root,"Compact"+suffix,320,640);
         }
     }
 

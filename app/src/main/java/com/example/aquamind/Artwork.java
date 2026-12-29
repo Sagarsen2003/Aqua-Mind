@@ -17,7 +17,7 @@ import java.util.Map;
 final class Artwork extends View {
     enum Symbol {
         SEA, SMALL, GLASS, MUG, BOTTLE, DROP, CHART, BOOK, GEAR, BELL, CLOCK,
-        PLUS, BACK, NEXT, CHECK, TARGET, EDIT, SUN, MOON, HEART, LEAF, WAVE, CALENDAR
+        PLUS, BACK, NEXT, CHECK, TARGET, EDIT, SUN, MOON, DEVICE, HEART, LEAF, WAVE, CALENDAR
     }
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -97,7 +97,7 @@ final class Artwork extends View {
         bounds.addRoundRect(0,0,width,height,radius,radius,Path.Direction.CW);
     }
 
-    private void coast() {
+    private void daylight() {
         gradient(0, 166, 0xffb8e6ff, 0xffecfbff);
         surface.drawRect(0, 0, 340, 230, paint);
         circle(0x44ffffff, 271, 89, 53);
@@ -105,19 +105,42 @@ final class Artwork extends View {
         circle(0xffffd285, 271, 89, 31);
         fill(0xbaffffff,"M286 80q3 -8 10 -7q6 -13 19 -5q11 -4 15 6q7 0 10 6Z M183 71q3 -7 10 -6q7 -11 16 -3q8 -3 13 4q9 0 10 5Z");
         line(0xff457aa1,1.6f,"M217 44q5 -1 8 4q1 -5 7 -7 M235 32q4 0 6 3q2 -4 5 -4 M201 51q4 0 6 3q1 -4 5 -4");
-        fill(0xff9ed6ee,"M140 158Q193 119 231 130C270 143 296 86 340 92V177H140Z");
-        fill(0xff67b8de,"M192 167C234 131 270 150 295 122Q318 100 340 108V184H192Z");
-        fill(0xff55d6eb,"M0 149C60 133 98 163 156 151S273 132 340 146V230H0Z");
-        fill(0xff28b8ed,"M0 158C61 142 106 186 177 158S274 165 340 141V230H0Z");
+    }
+
+    private void moonlight() {
+        gradient(0,165,0xff101d3e,0xff274776);
+        surface.drawRect(0,0,340,230,paint);
+        circle(0x0fafdfff,277,72,51);
+        circle(0x19afdfff,277,72,39);
+        fill(0xffffedbb,"M279 45 C250 45 240 85 269 97 C285 103 300 94 305 81 C278 91 264 60 279 45Z");
+        fill(0xffd3f3ff,"M207 34l1.5 5 4.5 1.5 -4.5 1.5 -1.5 5 -1.5 -5 -4.5 -1.5 4.5 -1.5Z M312 23l1 3 3 1 -3 1 -1 3 -1 -3 -3 -1 3 -1Z M167 92l1 4 4 1 -4 1 -1 4 -1 -4 -4 -1 4 -1Z");
+        circle(0xff91caff,162,22,1.2f);
+        circle(0xffffe6b7,232,69,1.6f);
+        circle(0xff91caff,245,20,1.2f);
+        circle(0xffd3f3ff,198,113,1.2f);
+        circle(0xffd3f3ff,319,71,1.3f);
+        circle(0xff91caff,185,63,1);
+        circle(0xffffe6b7,289,55,1.5f);
+    }
+
+    private void coast() {
+        boolean night = Ui.isDark(getContext());
+        if (night) moonlight();
+        else daylight();
+        fill(night ? 0xff375c88 : 0xff9ed6ee,"M140 158Q193 119 231 130C270 143 296 86 340 92V177H140Z");
+        fill(night ? 0xff1b365c : 0xff67b8de,"M192 167C234 131 270 150 295 122Q318 100 340 108V184H192Z");
+        fill(night ? 0xff218aaf : 0xff55d6eb,"M0 149C60 133 98 163 156 151S273 132 340 146V230H0Z");
+        fill(night ? 0xff17649b : 0xff28b8ed,"M0 158C61 142 106 186 177 158S274 165 340 141V230H0Z");
         // Sailboat
-        line(0xff204b77,2,"M257 91V156");
+        line(night ? 0xffadcbe9 : 0xff204b77,2,"M257 91V156");
         fill(0xffffffff,"M253 94Q239 117 214 143L253 139Z");
         fill(0xffff8758,"M261 101Q280 121 288 142L261 138Z");
         fill(0xffffad71,"M261 103L274 140L261 138Z");
         fill(0xffff815d,"M256 91L240 85L256 82Z");
         fill(0xff24507c,"M209 149H293L281 162H222Z");
         line(0xffffffff,3,"M210 149H293");
-        gradient(151,230,0xff128df1,0xff0950cc);
+        if (night) gradient(151,230,0xff13538c,0xff092552);
+        else gradient(151,230,0xff128df1,0xff0950cc);
         path("M0 155C79 131 133 202 218 166S313 174 340 151V230H0Z");
         fill(0x441242bb,"M0 179Q48 150 141 181T340 171V230H0Z");
         line(0x99ffffff,1.5f,"M194 162h12 M261 171h13 M280 166h4 M84 171h10 M113 179h5 M35 161h5 M312 178h12");
@@ -184,6 +207,7 @@ final class Artwork extends View {
             case TARGET -> "M19 11A8 8 0 1 1 13 5 M14 13A3 3 0 1 1 11 10 M11 13L20 4M17 3V7H21";
             case EDIT -> "M4 16L17 3L21 7L8 20L3 21Z M14 6L18 10";
             case SUN -> "M7 12A5 5 0 1 0 17 12A5 5 0 1 0 7 12 M12 2V4M12 20V22M2 12H4M20 12H22M5 5L6 6M18 18L19 19M5 19L6 18M18 6L19 5";
+            case DEVICE -> "M8 2H16Q19 2 19 5V19Q19 22 16 22H8Q5 22 5 19V5Q5 2 8 2Z M10 18H14";
             case MOON -> "M10 3A9 9 0 1 0 21 14A9 9 0 0 1 10 3Z";
             case HEART -> "M12 21L4 13C-2 6 7 0 12 7C17 0 26 6 20 13Z";
             case LEAF -> "M6 18C-2 4 15 7 21 3Q21 24 6 18L3 22M6 18L15 11";

@@ -78,7 +78,7 @@ public final class MainActivity extends Ui {
         getOnBackPressedDispatcher().addCallback(this,back);
         WindowCompat.setDecorFitsSystemWindows(getWindow(),false);
         LinearLayout root = box(false);
-        root.setBackgroundColor(BG);
+        root.setBackgroundColor(background);
         scroll = put(root,new ScrollView(this),FILL,0,1,0);
         scroll.setVerticalScrollBarEnabled(false);
         FrameLayout center = new FrameLayout(this) {
@@ -92,11 +92,11 @@ public final class MainActivity extends Ui {
         center.addView(content,new FrameLayout.LayoutParams(FILL,WRAP,Gravity.CENTER_HORIZONTAL));
         content.setPadding(dp(19),dp(10),dp(19),dp(24));
         tabs = add(root,box(true),0);
-        tabs.setBackgroundColor(PAPER);
+        tabs.setBackgroundColor(surface);
         tabs.setElevation(dp(6));
         setContentView(root);
-        WindowCompat.getInsetsController(getWindow(),root).setAppearanceLightStatusBars(true);
-        WindowCompat.getInsetsController(getWindow(),root).setAppearanceLightNavigationBars(true);
+        WindowCompat.getInsetsController(getWindow(),root).setAppearanceLightStatusBars(!dark);
+        WindowCompat.getInsetsController(getWindow(),root).setAppearanceLightNavigationBars(!dark);
         ViewCompat.setOnApplyWindowInsetsListener(root,(view,windowInsets) -> {
             Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             root.setPadding(bars.left,bars.top,bars.right,0);
@@ -151,13 +151,13 @@ public final class MainActivity extends Ui {
         content.removeAllViews();
         for (int i=0; i<TABS.length; i++) {
             int index = i;
-            int color = i == tab ? BLUE : SUB;
+            int color = i == tab ? accent : secondary;
             LinearLayout item = put(tabs,box(false),0,WRAP,1,0);
             item.setGravity(Gravity.CENTER);
             item.setMinimumHeight(dp(54));
             LinearLayout chip = put(item,box(true),56,31,0,0);
             chip.setGravity(Gravity.CENTER);
-            if (i == tab) chip.setBackground(shape(ICE,16));
+            if (i == tab) chip.setBackground(shape(highlight,16));
             icon(chip,ICONS[i],color,21);
             put(item,text(TABS[i],12,color,true),WRAP,WRAP,0,3);
             item.setSelected(i == tab);
@@ -187,8 +187,8 @@ public final class MainActivity extends Ui {
     }
 
     private void title(String name, String detail) {
-        add(content,text(name,30,NAVY,true),12);
-        add(content,text(detail,15,SUB,false),5);
+        add(content,text(name,30,ink,true),12);
+        add(content,text(detail,15,secondary,false),5);
     }
 
     private void home() {
@@ -197,14 +197,14 @@ public final class MainActivity extends Ui {
         ImageView logo = put(header,new ImageView(this),36,36,0,0);
         logo.setImageResource(R.mipmap.ic_launcher);
         space(header,10);
-        put(header,text("Aquamind",24,NAVY,true),0,WRAP,1,0);
+        put(header,text("Aquamind",24,ink,true),0,WRAP,1,0);
         LinearLayout bell = put(header,iconButton(BELL,"Reminder settings",() -> navigate(3)),48,48,0,0);
-        bell.setBackground(shape(PAPER,24));
+        bell.setBackground(shape(surface,24));
         hero(day);
 
         LinearLayout quick = add(content,box(true),20);
-        put(quick,text("Quick add",20,NAVY,true),0,WRAP,1,0);
-        quick.addView(text("Tap to log",13,SUB,false));
+        put(quick,text("Quick add",20,ink,true),0,WRAP,1,0);
+        quick.addView(text("Tap to log",13,secondary,false));
         LinearLayout sizes = add(content,box(true),12);
         int[] amounts = {150,profile.serving(),350,500};
         Artwork.Symbol[] vessels = {SMALL,GLASS,MUG,BOTTLE};
@@ -215,63 +215,63 @@ public final class MainActivity extends Ui {
             if (i > 0) space(sizes,8);
             LinearLayout tile = put(sizes,box(false),0,WRAP,1,0);
             tile.setGravity(Gravity.CENTER);
-            tile.setBackground(shape(PAPER,17));
+            tile.setBackground(shape(surface,17));
             pad(tile,1,12);
-            icon(tile,vessels[i],BLUE,42);
-            TextView caption = put(tile,text(portion + " ml",14,NAVY,true),WRAP,WRAP,0,6);
+            icon(tile,vessels[i],accent,42);
+            TextView caption = put(tile,text(portion + " ml",14,ink,true),WRAP,WRAP,0,6);
             caption.setGravity(Gravity.CENTER);
             tap(tile,"Add " + portion + " ml",() -> log(portion));
         }
         button(content,PLUS,"Add custom amount",() -> input("Add water","ml",0,5000,"Add",this::log,null));
         LinearLayout logHeader = add(content,box(true),10);
-        put(logHeader,text("Today’s log",20,NAVY,true),0,WRAP,1,0);
+        put(logHeader,text("Today’s log",20,ink,true),0,WRAP,1,0);
         logHeader.addView(link("View history",() -> navigate(1)));
         entries(day,3);
     }
 
     private void hero(DatabaseHelper.Day day) {
         FrameLayout hero = put(content,new FrameLayout(this),FILL,WRAP,0,14);
-        hero.setBackground(shape(ICE,26));
+        hero.setBackground(shape(highlight,26));
         hero.setClipToOutline(true);
-        hero.addView(new Artwork(this,SEA,BLUE),new FrameLayout.LayoutParams(FILL,FILL));
+        hero.addView(new Artwork(this,SEA,accent),new FrameLayout.LayoutParams(FILL,FILL));
         LinearLayout front = box(false);
         hero.addView(front,new FrameLayout.LayoutParams(FILL,WRAP));
         front.setPadding(dp(20),dp(19),dp(20),dp(17));
         front.setMinimumHeight(dp(234));
         LinearLayout dateLine = add(front,box(true),0);
-        icon(dateLine,CALENDAR,NAVY,16);
+        icon(dateLine,CALENDAR,ink,16);
         space(dateLine,7);
-        dateLine.addView(text("Today, " + date(today,"d MMM"),14,NAVY,true));
+        dateLine.addView(text("Today, " + date(today,"d MMM"),14,ink,true));
         LinearLayout total = add(front,box(true),11);
         total.setGravity(Gravity.BOTTOM);
-        TextView amount = text(num(day.total()),42,NAVY,true);
+        TextView amount = text(num(day.total()),42,ink,true);
         total.addView(amount);
         space(total,6);
-        TextView unit = text("ml",20,NAVY,true);
+        TextView unit = text("ml",20,ink,true);
         unit.setPadding(0,0,0,dp(5));
         total.addView(unit);
         LinearLayout target = put(front,box(true),WRAP,WRAP,0,0);
         target.setMinimumHeight(dp(48));
-        target.addView(text("of " + ml(day.goal()),15,NAVY,true));
+        target.addView(text("of " + ml(day.goal()),15,ink,true));
         space(target,8);
-        icon(target,EDIT,BLUE,15);
+        icon(target,EDIT,accent,15);
         pad(target,0,2);
         tap(target,"Change daily goal, " + ml(day.goal()),this::goalDialog);
         LinearLayout meter = put(front,box(true),WRAP,WRAP,0,0);
         LinearLayout track = put(meter,box(true),96,8,0,0);
-        track.setBackground(shape(0xbaffffff,5));
+        track.setBackground(shape(dark ? 0xff435d88 : 0xbaffffff,5));
         track.setWeightSum(100);
-        put(track,new View(this),0,8,day.percent(),0).setBackground(shape(BLUE,5));
+        put(track,new View(this),0,8,day.percent(),0).setBackground(shape(accent,5));
         space(meter,8);
-        meter.addView(text(day.percent() + "%",14,BLUE,true));
+        meter.addView(text(day.percent() + "%",14,accent,true));
         put(front,new View(this),FILL,47,1,0);
         LinearLayout status = add(front,box(true),0);
-        icon(status,day.complete() ? CHECK : TARGET,PAPER,18);
+        icon(status,day.complete() ? CHECK : TARGET,0xffffffff,18);
         space(status,7);
         String remaining = day.complete() ? "Goal reached" : ml(day.goal()-day.total()) + " left";
-        put(status,text(remaining,14,PAPER,true),0,WRAP,1,0);
+        put(status,text(remaining,14,0xffffffff,true),0,WRAP,1,0);
         int count = day.drinks().size();
-        status.addView(text(count + (count == 1 ? " drink" : " drinks"),14,PAPER,true));
+        status.addView(text(count + (count == 1 ? " drink" : " drinks"),14,0xffffffff,true));
     }
 
     private void log(int amount) {
@@ -289,12 +289,12 @@ public final class MainActivity extends Ui {
         if (day.drinks().isEmpty()) {
             LinearLayout empty = add(list,box(true),0);
             pad(empty,18,18);
-            icon(empty,WAVE,BLUE,26);
+            icon(empty,WAVE,accent,26);
             space(empty,13);
             LinearLayout copy = put(empty,box(false),0,WRAP,1,0);
-            copy.addView(text("No drinks logged",15,NAVY,true));
+            copy.addView(text("No drinks logged",15,ink,true));
             if (day.date().equals(today)) {
-                if (tab == 0) add(copy,text("Choose a size above to start.",14,SUB,false),4);
+                if (tab == 0) add(copy,text("Choose a size above to start.",14,secondary,false),4);
                 else empty.addView(link("Add water",() -> navigate(0)));
             }
             return;
@@ -324,7 +324,7 @@ public final class MainActivity extends Ui {
             render();
         }),48,48,0,0);
         String dates = date(monday,"d MMM") + " – " + date(monday.plusDays(6),"d MMM yyyy");
-        TextView week = put(range,text(dates,16,NAVY,true),0,WRAP,1,0);
+        TextView week = put(range,text(dates,16,ink,true),0,WRAP,1,0);
         week.setGravity(Gravity.CENTER);
         LinearLayout next = put(range,iconButton(NEXT,"Next week",() -> {
             selected = selected.plusWeeks(1);
@@ -344,8 +344,8 @@ public final class MainActivity extends Ui {
         }
         LinearLayout summary = add(chart,box(true),0);
         pad(summary,8,0);
-        put(summary,text(ml(total),24,NAVY,true),0,WRAP,1,0);
-        summary.addView(text(complete + "/7 goals met",14,TEAL,true));
+        put(summary,text(ml(total),24,ink,true),0,WRAP,1,0);
+        summary.addView(text(complete + "/7 goals met",14,success,true));
         LinearLayout bars = add(chart,box(true),16);
         for (DatabaseHelper.Day day : days) {
             LocalDate when = day.date();
@@ -353,16 +353,16 @@ public final class MainActivity extends Ui {
             LinearLayout column = put(bars,box(false),0,WRAP,1,0);
             column.setGravity(Gravity.CENTER);
             pad(column,0,10);
-            if (active) column.setBackground(shape(ICE,16));
-            int color = day.complete() ? TEAL : BLUE;
-            icon(column,day.complete() ? CHECK : DROP,day.total()==0 ? 0xffb8cfe1 : color,14);
+            if (active) column.setBackground(shape(highlight,16));
+            int color = day.complete() ? success : accent;
+            icon(column,day.complete() ? CHECK : DROP,day.total()==0 ? secondary : color,14);
             LinearLayout bar = put(column,box(false),16,94,0,8);
             bar.setGravity(Gravity.BOTTOM);
-            bar.setBackground(shape(0xffe0ecf6,10));
+            bar.setBackground(shape(chartTrack,10));
             int height = day.total() == 0 ? 0 : Math.max(3,94 * day.percent() / 100);
             put(bar,new View(this),16,height,0,0).setBackground(shape(color,10));
-            put(column,text(date(when,"EEE"),12,active ? BLUE : SUB,true),WRAP,WRAP,0,9);
-            put(column,text(date(when,"d"),15,active ? BLUE : NAVY,true),WRAP,WRAP,0,3);
+            put(column,text(date(when,"EEE"),12,active ? accent : secondary,true),WRAP,WRAP,0,9);
+            put(column,text(date(when,"d"),15,active ? accent : ink,true),WRAP,WRAP,0,3);
             if (when.isAfter(today)) column.setAlpha(.45f);
             else tap(column,date(when,"d MMMM") + ", " + ml(day.total()) + ", " + day.percent() + "%",() -> {
                 selected = when;
@@ -371,10 +371,10 @@ public final class MainActivity extends Ui {
         }
         DatabaseHelper.Day day = days.get(selected.getDayOfWeek().getValue()-1);
         LinearLayout details = add(content,box(true),16);
-        put(details,text(date(selected,"EEE, d MMM"),20,NAVY,true),0,WRAP,1,0);
+        put(details,text(date(selected,"EEE, d MMM"),20,ink,true),0,WRAP,1,0);
         if (!selected.equals(today)) details.addView(link("Back to today",() -> navigate(1)));
         String progress = ml(day.total()) + " of " + ml(day.goal()) + "   ·   " + day.percent() + "%";
-        add(content,text(progress,14,SUB,false),5);
+        add(content,text(progress,14,secondary,false),5);
         space(content,10);
         entries(day,Integer.MAX_VALUE);
     }
@@ -382,10 +382,10 @@ public final class MainActivity extends Ui {
     private void guide() {
         title("Hydration guide","Small habits for everyday hydration");
         FrameLayout art = put(content,new FrameLayout(this),FILL,164,0,20);
-        art.setBackground(shape(ICE,26));
+        art.setBackground(shape(highlight,26));
         art.setClipToOutline(true);
-        art.addView(new Artwork(this,SEA,BLUE),new FrameLayout.LayoutParams(FILL,FILL));
-        TextView caption = text("A little,\noften.",26,NAVY,true);
+        art.addView(new Artwork(this,SEA,accent),new FrameLayout.LayoutParams(FILL,FILL));
+        TextView caption = text("A little,\noften.",26,ink,true);
         pad(caption,20,20);
         art.addView(caption);
         tip(HEART,"Why water matters","Water helps regulate your temperature, cushions your joints and helps your body remove waste.");
@@ -403,10 +403,10 @@ public final class MainActivity extends Ui {
         LinearLayout group = card(content,14);
         pad(group,17,16);
         LinearLayout header = add(group,box(true),0);
-        icon(header,symbol,BLUE,22);
+        icon(header,symbol,accent,22);
         space(header,10);
-        header.addView(text(title,17,NAVY,true));
-        add(group,text(body,15,SUB,false),9).setLineSpacing(dp(3),1);
+        header.addView(text(title,17,ink,true));
+        add(group,text(body,15,secondary,false),9).setLineSpacing(dp(3),1);
     }
 
     private void read(String url) {
@@ -417,8 +417,40 @@ public final class MainActivity extends Ui {
         }
     }
 
+    private void appearance() {
+        heading(content,"Appearance",22);
+        LinearLayout choices = add(content,box(true),10);
+        choices.setBackground(shape(surface,19));
+        pad(choices,5,5);
+        Profile.Theme current = profile.theme();
+        for (Profile.Theme option : Profile.Theme.values()) {
+            boolean active = current == option;
+            LinearLayout item = put(choices,box(true),0,WRAP,1,0);
+            item.setGravity(Gravity.CENTER);
+            item.setMinimumHeight(dp(48));
+            pad(item,2,8);
+            item.setSelected(active);
+            if (active) item.setBackground(shape(highlight,15));
+            int tint = active ? accent : secondary;
+            Artwork.Symbol symbol = switch (option) {
+                case SYSTEM -> DEVICE;
+                case LIGHT -> SUN;
+                case DARK -> MOON;
+            };
+            icon(item,symbol,tint,18);
+            space(item,5);
+            item.addView(text(option.label,14,tint,true));
+            tap(item,option.label + " theme",() -> {
+                if (option == profile.theme()) return;
+                profile.setTheme(option);
+                recreate();
+            });
+        }
+    }
+
     private void settings() {
-        title("Settings","Your goals, schedule and profile");
+        title("Settings","Appearance, goals and reminders");
+        appearance();
         heading(content,"Daily target",22);
         LinearLayout goals = card(content,10);
         row(goals,TARGET,"Daily goal",ml(profile.goal()),this::goalDialog);
@@ -441,7 +473,7 @@ public final class MainActivity extends Ui {
         row(reminders,MOON,"Stop at",timeLabel(profile.end()),() -> pickTime(false));
         divider(reminders);
         row(reminders,CLOCK,"Repeat every",profile.interval() + " min",this::pickInterval);
-        add(content,text("Reminders pause when you reach your goal. Android may delay them to save battery.",13,SUB,false),10);
+        add(content,text("Reminders pause when you reach your goal. Android may delay them to save battery.",13,secondary,false),10);
 
         heading(content,"Personal estimate",22);
         LinearLayout personal = card(content,10);
@@ -450,7 +482,7 @@ public final class MainActivity extends Ui {
         row(personal,EDIT,"Weight",profile.weight() + " kg",() -> measurement("Weight","weight","kg",600,profile.weight()));
         divider(personal);
         add(personal,link("Use estimate of " + ml(profile.estimate()),() -> saveGoal(profile.estimate())),4);
-        add(content,text("This rough estimate uses your height and weight. Individual needs vary. Follow any fluid limits set by your clinician.",13,SUB,false),10);
+        add(content,text("This rough estimate uses your height and weight. Individual needs vary. Follow any fluid limits set by your clinician.",13,secondary,false),10);
     }
 
     private void measurement(String label,String key,String unit,int max,int value) {

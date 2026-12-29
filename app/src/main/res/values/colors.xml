@@ -1,0 +1,12 @@
+<resources>
+    <color name="background">#F4F8FC</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="ink">#102E50</color>
+    <color name="secondary">#536C85</color>
+    <color name="accent">#105FD9</color>
+    <color name="highlight">#E4F1FF</color>
+    <color name="border">#E1EBF5</color>
+    <color name="success">#007962</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="chart_track">#E0ECF6</color>
+</resources>

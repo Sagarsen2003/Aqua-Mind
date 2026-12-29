@@ -4,6 +4,12 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 final class Profile {
+    enum Theme {
+        SYSTEM("System"), LIGHT("Light"), DARK("Dark");
+        final String label;
+        Theme(String label) { this.label = label; }
+    }
+
     final SharedPreferences prefs;
     static final int[] INTERVALS = {30, 60, 90, 120, 180, 240};
 
@@ -34,6 +40,18 @@ final class Profile {
     int end() { return number("end", 0, 1439, 1320); }
     int interval() { return number("interval", 30, 240, 60); }
     boolean enabled() { return prefs.getBoolean("switch", false); }
+
+    Theme theme() {
+        String saved = prefs.getString("appearance", null);
+        for (Theme option : Theme.values()) {
+            if (option.name().equals(saved)) return option;
+        }
+        return Theme.SYSTEM;
+    }
+
+    void setTheme(Theme option) {
+        prefs.edit().putString("appearance", option.name()).apply();
+    }
 
     void startAt(int minutes) {
         prefs.edit().putString("wake_up_hour", Integer.toString(minutes / 60))
