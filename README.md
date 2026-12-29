@@ -16,7 +16,7 @@ Aquamind is a native Android water tracker. Choose a glass size, set a daily goa
 [![SQLite](https://img.shields.io/badge/SQLite-Local-060B14?style=for-the-badge&logo=sqlite&logoColor=38BDF8)](./app/src/main/java/com/example/aquamind/DatabaseHelper.java)
 [![Gradle 8.13](https://img.shields.io/badge/Gradle-8.13-060B14?style=for-the-badge&logo=gradle&logoColor=17CBE6)](./gradle/wrapper/gradle-wrapper.properties)
 
-Developed by **[Sagar Sengupta](https://github.com/Sagarsen2003)**
+Developed by **[Sagar Sengupta](https://github.com/Sagarsen2003)** with coding assistance from **[OpenAI Codex](https://github.com/codex)**
 
 </div>
 
@@ -139,6 +139,11 @@ Use `./gradlew` on macOS or Linux. The Robolectric tests run on the JVM and writ
 
 ---
 
-## Author
+## Contributors
 
-**[Sagar Sengupta](https://github.com/Sagarsen2003)** · [GitHub repository](https://github.com/Sagarsen2003/Aqua-Mind) · [Download APK](https://github.com/Sagarsen2003/Aqua-Mind/raw/refs/heads/main/apk/Aquamind-2.0.1.apk)
+| Contributor | Contributions |
+| --- | --- |
+| **[Sagar Sengupta](https://github.com/Sagarsen2003)** | Project creator and maintainer. Built the original Android app and directed the redesign. |
+| **[OpenAI Codex](https://github.com/codex)** · AI coding agent | Wrote the [version 2 redesign](https://github.com/Sagarsen2003/Aqua-Mind/commit/a827ec0a5c3cd3145d77e563d599ae31482682d8), including drink history migration, reminders and automated tests. Also created the launcher artwork and prepared the APK and documentation. |
+
+[GitHub repository](https://github.com/Sagarsen2003/Aqua-Mind) · [Download APK](https://github.com/Sagarsen2003/Aqua-Mind/raw/refs/heads/main/apk/Aquamind-2.0.1.apk)
